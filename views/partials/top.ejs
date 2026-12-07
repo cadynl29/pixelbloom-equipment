@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title><%= locals.title ? title + ' | ' : '' %>Pixel Bloom Equipment</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1B2230">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css?v=<%= locals.assetVersion %>">
+  <script src="/static/js/app.js?v=<%= locals.assetVersion %>" defer></script>
+</head>
+<body>
+<% const sec = locals.section || ''; const u = locals.user; %>
+<% if (u) { %>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Pixel Bloom Equipment, overview">
+    <%- mark(26) %><span class="brand-name">Pixel Bloom</span><span class="brand-sub">Equipment</span>
+  </a>
+  <nav class="mainnav" aria-label="Main">
+    <a href="/" class="<%= sec === 'overview' ? 'active' : '' %>">Overview</a>
+    <a href="/equipment" class="<%= sec === 'equipment' ? 'active' : '' %>">Equipment</a>
+    <a href="/checkouts" class="<%= sec === 'checkouts' ? 'active' : '' %>">Checkouts</a>
+    <a href="/activity" class="<%= sec === 'activity' ? 'active' : '' %>">Activity</a>
+    <% if (can('manage_users')) { %><a href="/users" class="<%= sec === 'users' ? 'active' : '' %>">People</a><% } %>
+  </nav>
+  <div class="topbar-right">
+    <% if (u.role === 'viewer') { %><span class="viewonly">View only</span><% } %>
+    <% if (can('edit') && sec !== 'checkout-new') { %><a class="btn btn-primary btn-sm hide-mobile" href="/checkouts/new">Check out equipment</a><% } %>
+    <details class="usermenu">
+      <summary aria-label="Account menu"><span class="avatar"><%= h.initials(u.name) %></span><span class="hide-mobile"><%= u.name.split(' ')[0] %></span></summary>
+      <div class="usermenu-panel">
+        <p><strong><%= u.name %></strong><br><span class="muted small"><%= u.title ? u.title + ', ' : '' %><%= h.roleLabel(u.role).toLowerCase() %></span></p>
+        <a href="/account">Change password</a>
+        <% if (can('manage_users')) { %><a href="/users">People and logins</a><% } %>
+        <a href="/export/equipment.csv">Download equipment list (CSV)</a>
+        <a href="/export/checkouts.csv">Download checkout history (CSV)</a>
+        <form method="post" action="/logout"><button type="submit">Sign out</button></form>
+      </div>
+    </details>
+  </div>
+</header>
+<% const tabs = can('edit') ? 5 : 4; %>
+<nav class="tabbar" aria-label="Main" style="--tabs: <%= tabs %>">
+  <a href="/" class="<%= sec === 'overview' ? 'active' : '' %>"><%- icon('overview') %>Overview</a>
+  <a href="/equipment" class="<%= sec === 'equipment' ? 'active' : '' %>"><%- icon('camera') %>Equipment</a>
+  <% if (can('edit')) { %><a href="/checkouts/new" class="tab-main <%= sec === 'checkout-new' ? 'active' : '' %>"><%- icon('checkout') %>Check out</a><% } %>
+  <a href="/checkouts" class="<%= sec === 'checkouts' ? 'active' : '' %>"><%- icon('list') %>Checkouts</a>
+  <a href="/activity" class="<%= sec === 'activity' ? 'active' : '' %>"><%- icon('activity') %>Activity</a>
+</nav>
+<% } %>
+<main class="wrap" id="main">
+<% if (locals.flash) { %>
+  <div class="flash flash-<%= flash.type %>" role="status"><%= flash.message %></div>
+<% } %>

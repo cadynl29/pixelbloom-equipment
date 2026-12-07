@@ -1,0 +1,96 @@
+<%- include('../partials/top') %>
+<div class="crumbs"><a href="/checkouts">Checkouts</a> / New</div>
+<div class="page-head"><h1>Check out equipment</h1></div>
+
+<form method="post" action="/checkouts" enctype="multipart/form-data" data-busy-form data-checkout-form>
+  <% if (error) { %><div class="form-error" role="alert"><%= error %></div><% } %>
+
+  <div class="form">
+    <fieldset>
+      <legend>Who is taking it</legend>
+      <div class="grid-2">
+        <div class="field">
+          <label for="borrower_name">Name</label>
+          <input id="borrower_name" name="borrower_name" type="text" required maxlength="120" list="borrower-list" autocomplete="off" value="<%= values.borrower_name || '' %>">
+          <datalist id="borrower-list">
+            <% borrowers.forEach(b => { %><option value="<%= b.borrower_name %>" data-phone="<%= b.borrower_phone || '' %>" data-type="<%= b.borrower_type %>"><% }) %>
+          </datalist>
+        </div>
+        <div class="field">
+          <label for="borrower_phone">Phone <span class="opt">(optional)</span></label>
+          <input id="borrower_phone" name="borrower_phone" type="tel" maxlength="40" value="<%= values.borrower_phone || '' %>" placeholder="024 000 0000">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="borrower_type">They are</label>
+          <select id="borrower_type" name="borrower_type">
+            <% h.BORROWER_TYPES.forEach(t => { %><option value="<%= t.value %>" <%= values.borrower_type === t.value ? 'selected' : '' %>><%= t.label %></option><% }) %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="purpose">Project or shoot <span class="opt">(optional)</span></label>
+          <input id="purpose" name="purpose" type="text" maxlength="200" value="<%= values.purpose || '' %>" placeholder="Music video for Daneva">
+        </div>
+      </div>
+      <div class="field">
+        <label for="due_at">Bring it back by</label>
+        <input id="due_at" name="due_at" type="datetime-local" value="<%= values.due_at || '' %>">
+        <span class="hint">Leave empty if there’s no fixed return date. Overdue items show in red on the overview.</span>
+      </div>
+    </fieldset>
+  </div>
+
+  <fieldset>
+    <legend>What they’re taking</legend>
+    <% if (!available.length) { %>
+      <div class="board empty"><p><strong>No equipment is available right now.</strong> Everything is checked out, in repair or retired.</p></div>
+    <% } else { %>
+      <div class="picker-tools">
+        <label class="sr-only" for="pick-filter">Find equipment</label>
+        <input id="pick-filter" type="search" placeholder="Find by name, tag or category" data-pick-filter>
+        <span class="muted"><span class="picked-count" data-picked-count>0</span> selected. Check the condition of each item as you hand it over.</span>
+      </div>
+      <div class="picker">
+        <% const groups = []; available.forEach(e => { let g = groups[groups.length - 1]; if (!g || g.name !== e.category) { g = { name: e.category, items: [] }; groups.push(g); } g.items.push(e); }); %>
+        <% groups.forEach(g => { %>
+        <div class="pick-section" data-group>
+          <div class="picker-group"><%= g.name %></div>
+          <% g.items.forEach(e => { const picked = selected.includes(String(e.id)); %>
+          <label class="pick <%= picked ? 'is-picked' : '' %>" data-search="<%= (e.asset_tag + ' ' + e.name + ' ' + e.category + ' ' + (e.brand || '') + ' ' + (e.model || '')).toLowerCase() %>">
+            <input type="checkbox" name="items" value="<%= e.id %>" <%= picked ? 'checked' : '' %>>
+            <%- include('../partials/thumb', { photoId: e.photo_id }) %>
+            <span class="c-tag"><span class="tag"><%= e.asset_tag %></span></span>
+            <span class="pick-name"><span class="tag tag-m"><%= e.asset_tag %></span><%= e.name %><small><%= [e.brand, e.model].filter(Boolean).join(' ') %></small></span>
+            <select name="cond_<%= e.id %>" aria-label="Condition of <%= e.asset_tag %> when handed out" <%= picked ? '' : 'disabled' %>>
+              <% h.CONDITIONS.forEach(c => { %><option value="<%= c.value %>" <%= e.condition === c.value ? 'selected' : '' %>><%= c.label %></option><% }) %>
+            </select>
+          </label>
+          <% }) %>
+        </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </fieldset>
+
+  <div class="form">
+    <fieldset>
+      <legend>Hand-over record</legend>
+      <div class="field">
+        <label for="photos">Photos <span class="opt">(optional)</span></label>
+        <input id="photos" name="photos" type="file" accept="image/*" multiple data-photos>
+        <span class="hint">A quick photo of everything laid out before it leaves is the easiest proof of its condition.</span>
+        <div class="photo-preview"></div>
+      </div>
+      <div class="field">
+        <label for="notes">Notes <span class="opt">(optional)</span></label>
+        <textarea id="notes" name="notes" maxlength="2000" placeholder="Includes 3 batteries and the 128GB card"><%= values.notes || '' %></textarea>
+      </div>
+    </fieldset>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" data-checkout-submit <%= available.length ? '' : 'disabled' %>>Check out</button>
+      <a class="btn" href="/checkouts">Cancel</a>
+    </div>
+  </div>
+</form>
+<%- include('../partials/bottom') %>

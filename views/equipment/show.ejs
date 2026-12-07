@@ -1,0 +1,182 @@
+<%- include('../partials/top') %>
+<% const contextLabel = { general: 'Photo', condition: 'Condition check', checkout: 'At hand-over', return: 'On return' }; %>
+<% const sourceLabel = { added: 'Added to inventory', manual: 'Condition check', checkout: 'Handed out', return: 'Came back' }; %>
+<div class="crumbs"><a href="/equipment">Equipment</a> / <%= item.asset_tag %></div>
+
+<div class="item-hero">
+  <div>
+    <div class="cover">
+      <% if (cover) { %>
+        <a href="/photos/<%= cover.id %>" target="_blank" rel="noopener"><img src="/photos/<%= cover.id %>" alt="Photo of <%= item.name %>"></a>
+      <% } else { %>
+        <div class="cover-empty"><%- icon('photo', 40) %>No photo yet<% if (can('edit')) { %>.<br><a href="#photos">Add one below</a><% } %></div>
+      <% } %>
+    </div>
+  </div>
+  <div>
+    <span class="tag tag-lg"><%= item.asset_tag %></span>
+    <h1><%= item.name %></h1>
+    <p class="item-sub"><%= [item.brand, item.model].filter(Boolean).join(' ') %><%= (item.brand || item.model) ? ', ' : '' %><%= item.category %></p>
+
+    <div class="state">
+      <% if (item.status === 'out' && current && h.dueInfo(current.due_at).overdue) { %>
+        <span class="chip chip-overdue">Overdue</span>
+      <% } else { %>
+        <span class="chip chip-<%= item.status %>"><%= h.statusLabel(item.status) %></span>
+      <% } %>
+      <%- include('../partials/cond', { c: item.condition }) %>
+    </div>
+
+    <% if (current) { const d = h.dueInfo(current.due_at); %>
+      <div class="holder-box <%= d.overdue ? 'late' : '' %>">
+        With <strong><%= current.borrower_name %></strong><%= current.borrower_phone ? ' (' + current.borrower_phone + ')' : '' %><%= current.purpose ? ' for ' + current.purpose : '' %>.
+        Out since <%= h.fmtDateTime(current.checked_out_at) %>. <strong class="<%= d.overdue ? 'txt-late' : '' %>"><%= d.text %>.</strong>
+        <div class="form-actions"><a class="btn btn-sm" href="/checkouts/<%= current.checkout_id %><%= can('edit') ? '#return' : '' %>"><%= can('edit') ? 'Receive it back' : 'View checkout' %></a></div>
+      </div>
+    <% } %>
+
+    <dl class="facts">
+      <% if (item.serial_number) { %><dt>Serial number</dt><dd><%= item.serial_number %></dd><% } %>
+      <% if (item.location) { %><dt>Kept at</dt><dd><%= item.location %></dd><% } %>
+      <% if (item.purchase_date) { %><dt>Bought</dt><dd><%= h.fmtDate(item.purchase_date + 'T12:00:00') %></dd><% } %>
+      <% if (item.purchase_price) { %><dt>Cost</dt><dd><%= h.fmtMoney(item.purchase_price) %></dd><% } %>
+      <dt>Added</dt><dd><%= h.fmtDate(item.created_at) %><%= createdByName ? ' by ' + createdByName : '' %></dd>
+    </dl>
+    <% if (item.notes) { %><div class="notes"><%= item.notes %></div><% } %>
+
+    <% if (can('edit')) { %>
+    <div class="form-actions mt-20">
+      <% if (item.status === 'available') { %><a class="btn btn-primary" href="/checkouts/new?equipment=<%= item.id %>">Check out</a><% } %>
+      <a class="btn" href="/equipment/<%= item.id %>/edit">Edit details</a>
+      <% if (item.status === 'available') { %>
+        <form class="inline-form" method="post" action="/equipment/<%= item.id %>/status"><input type="hidden" name="status" value="repair"><button class="btn" type="submit">Send to repair</button></form>
+      <% } else if (item.status === 'repair' || item.status === 'retired') { %>
+        <form class="inline-form" method="post" action="/equipment/<%= item.id %>/status"><input type="hidden" name="status" value="available"><button class="btn" type="submit"><%= item.status === 'repair' ? 'Back from repair' : 'Bring back into service' %></button></form>
+      <% } %>
+      <% if (item.status !== 'out' && item.status !== 'retired') { %>
+        <form class="inline-form" method="post" action="/equipment/<%= item.id %>/status" data-confirm="Retire <%= item.asset_tag %>? It will be hidden from the equipment list and can’t be checked out. You can bring it back later."><input type="hidden" name="status" value="retired"><button class="btn" type="submit">Retire</button></form>
+      <% } %>
+    </div>
+    <% } %>
+  </div>
+</div>
+
+<section id="photos" aria-labelledby="photos-h">
+  <div class="section-head"><h2 id="photos-h">Photos</h2><span class="muted small"><%= h.plural(gallery.length, 'photo') %></span></div>
+  <% if (gallery.length) { %>
+  <div class="gallery">
+    <% gallery.forEach(p => { %>
+    <figure>
+      <a class="ph" href="/photos/<%= p.id %>" target="_blank" rel="noopener"><img src="/photos/<%= p.id %>/thumb" alt="<%= p.caption || contextLabel[p.context] %>" loading="lazy"></a>
+      <figcaption>
+        <% if (cover && cover.id === p.id) { %><span class="badge-cover">Main</span><% } %><b><%= contextLabel[p.context] %></b>, <%= h.fmtDate(p.created_at) %><%= p.uploaded_by_name ? ', ' + p.uploaded_by_name : '' %>
+        <% if (p.caption && p.caption !== 'On return') { %><br><%= p.caption %><% } %>
+        <% if (p.checkout_id) { %><br><a href="/checkouts/<%= p.checkout_id %>"><%= h.checkoutRef(p.checkout_id) %></a><% } %>
+      </figcaption>
+      <% if (can('edit')) { %>
+      <div class="ph-actions">
+        <% if (!(cover && cover.id === p.id)) { %><form class="inline-form" method="post" action="/photos/<%= p.id %>/cover"><button class="linklike" type="submit">Make main</button></form><% } %>
+        <form class="inline-form" method="post" action="/photos/<%= p.id %>/delete" data-confirm="Delete this photo? This can’t be undone."><button class="linklike danger" type="submit">Delete</button></form>
+      </div>
+      <% } %>
+    </figure>
+    <% }) %>
+  </div>
+  <% } else { %>
+    <p class="muted">No photos yet.</p>
+  <% } %>
+  <% if (can('edit')) { %>
+  <form class="panel panel-pad mt-16" method="post" action="/equipment/<%= item.id %>/photos" enctype="multipart/form-data" data-busy-form>
+    <div class="grid-2">
+      <div class="field">
+        <label for="add-photos">Add photos</label>
+        <input id="add-photos" name="photos" type="file" accept="image/*" multiple required data-photos>
+        <div class="photo-preview"></div>
+      </div>
+      <div class="field">
+        <label for="caption">Caption <span class="opt">(optional)</span></label>
+        <input id="caption" name="caption" type="text" maxlength="200" placeholder="Serial number plate">
+      </div>
+    </div>
+    <button class="btn" type="submit">Upload photos</button>
+  </form>
+  <% } %>
+</section>
+
+<div class="split mt-36">
+  <section id="condition" aria-labelledby="cond-h">
+    <h2 id="cond-h">Condition history</h2>
+    <% if (can('edit')) { %>
+    <form class="panel panel-pad mb-20" method="post" action="/equipment/<%= item.id %>/condition" enctype="multipart/form-data" data-busy-form>
+      <h3>Record its condition now</h3>
+      <div class="field">
+        <label for="cond-new">Condition</label>
+        <select id="cond-new" name="condition">
+          <% h.CONDITIONS.forEach(c => { %><option value="<%= c.value %>" <%= item.condition === c.value ? 'selected' : '' %>><%= c.label %>: <%= c.hint.toLowerCase() %></option><% }) %>
+        </select>
+      </div>
+      <div class="field">
+        <label for="cond-note">What did you notice? <span class="opt">(optional)</span></label>
+        <input id="cond-note" name="note" type="text" maxlength="1000" placeholder="Small crack on the battery door">
+      </div>
+      <div class="field">
+        <label for="cond-photos">Photos <span class="opt">(optional)</span></label>
+        <input id="cond-photos" name="photos" type="file" accept="image/*" multiple data-photos>
+        <div class="photo-preview"></div>
+      </div>
+      <% if (item.status === 'available') { %>
+      <div class="field"><label class="check"><input type="checkbox" name="to_repair" value="1"> Send it to repair, so it can’t be checked out</label></div>
+      <% } %>
+      <button class="btn" type="submit">Save condition</button>
+    </form>
+    <% } %>
+    <% if (conditions.length) { %>
+    <ol class="timeline">
+      <% conditions.forEach(cl => { %>
+      <li>
+        <div><%- include('../partials/cond', { c: cl.condition }) %></div>
+        <div class="meta"><%= sourceLabel[cl.source] %><%= cl.borrower_name ? ' (' + cl.borrower_name + ')' : '' %>, <%= h.fmtDateTime(cl.created_at) %><%= cl.user_name ? ', recorded by ' + cl.user_name : '' %></div>
+        <% if (cl.note && cl.note !== 'Added to inventory') { %><p class="note"><%= cl.note %></p><% } %>
+      </li>
+      <% }) %>
+    </ol>
+    <% } %>
+  </section>
+
+  <section aria-labelledby="hist-h">
+    <h2 id="hist-h">Who has borrowed it</h2>
+    <% if (!history.length) { %>
+      <p class="muted">It hasn’t been checked out yet.</p>
+    <% } else { %>
+    <ul class="list">
+      <% history.forEach(r => { %>
+      <li>
+        <div class="list-row">
+          <a href="/checkouts/<%= r.checkout_id %>"><%= r.borrower_name %></a>
+          <span class="small muted nowrap"><%= h.fmtDate(r.checked_out_at) %><%= r.returned_at ? ' to ' + h.fmtDate(r.returned_at) : '' %></span>
+        </div>
+        <div class="small muted">
+          <%= r.purpose ? r.purpose + '. ' : '' %>
+          <% if (r.returned_at) { %>
+            Went out <%= h.conditionLabel(r.condition_out).toLowerCase() %>, came back <strong class="<%= ['damaged','broken'].includes(r.condition_in) ? 'txt-late' : '' %>"><%= h.conditionLabel(r.condition_in).toLowerCase() %></strong><%= r.received_by_name ? ', received by ' + r.received_by_name : '' %>.
+            <% if (r.return_notes) { %><br><%= r.return_notes %><% } %>
+          <% } else { %>
+            <strong>Still out.</strong> <%= h.dueInfo(r.due_at).text %>.
+          <% } %>
+        </div>
+      </li>
+      <% }) %>
+    </ul>
+    <% } %>
+  </section>
+</div>
+
+<% if (can('delete') && !history.length) { %>
+<div class="danger-zone">
+  <form method="post" action="/equipment/<%= item.id %>/delete" data-confirm="Delete <%= item.asset_tag %> <%= item.name %> and all its photos? This can’t be undone.">
+    <button class="btn btn-danger btn-sm" type="submit">Delete this item</button>
+    <span class="hint">Only for items added by mistake. Once an item has been borrowed it can be retired but not deleted, so its history is kept.</span>
+  </form>
+</div>
+<% } %>
+<%- include('../partials/bottom') %>

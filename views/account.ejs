@@ -1,0 +1,32 @@
+<%- include('partials/top') %>
+<div class="page-head">
+  <div>
+    <h1>Your account</h1>
+    <p class="muted"><%= user.name %>, <%= user.email %>. <%= h.ROLES.find(r => r.value === user.role).hint %>.</p>
+  </div>
+</div>
+
+<form class="form panel panel-pad" method="post" action="/account/password">
+  <% if (user.must_change_password) { %>
+    <div class="flash flash-warning">Welcome. Before you start, replace the temporary password you were given with one only you know.</div>
+  <% } %>
+  <h2>Change password</h2>
+  <% if (error) { %><div class="form-error" role="alert"><%= error %></div><% } %>
+  <div class="field">
+    <label for="current_password"><%= user.must_change_password ? 'Temporary password' : 'Current password' %></label>
+    <input id="current_password" name="current_password" type="password" required autocomplete="current-password">
+  </div>
+  <div class="grid-2">
+    <div class="field">
+      <label for="new_password">New password</label>
+      <input id="new_password" name="new_password" type="password" required minlength="8" autocomplete="new-password">
+      <span class="hint">At least 8 characters.</span>
+    </div>
+    <div class="field">
+      <label for="confirm_password">New password again</label>
+      <input id="confirm_password" name="confirm_password" type="password" required minlength="8" autocomplete="new-password">
+    </div>
+  </div>
+  <button class="btn btn-primary" type="submit">Change password</button>
+</form>
+<%- include('partials/bottom') %>

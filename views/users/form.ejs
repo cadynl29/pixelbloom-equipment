@@ -1,0 +1,66 @@
+<%- include('../partials/top') %>
+<% const isSelf = !isNew && person.id === user.id; %>
+<div class="crumbs"><a href="/users">People and logins</a> / <%= isNew ? 'Add a person' : person.name %></div>
+<div class="page-head"><h1><%= isNew ? 'Add a person' : 'Edit ' + person.name %></h1></div>
+
+<form class="form" method="post" action="<%= isNew ? '/users' : '/users/' + person.id %>">
+  <% if (error) { %><div class="form-error" role="alert"><%= error %></div><% } %>
+  <div class="grid-2">
+    <div class="field">
+      <label for="name">Name</label>
+      <input id="name" name="name" type="text" required maxlength="120" value="<%= person.name || '' %>">
+    </div>
+    <div class="field">
+      <label for="title">Job title <span class="opt">(optional)</span></label>
+      <input id="title" name="title" type="text" maxlength="80" value="<%= person.title || '' %>" placeholder="Equipment officer">
+    </div>
+  </div>
+  <div class="field">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" required maxlength="160" value="<%= person.email || '' %>">
+    <span class="hint">They type this to sign in. It doesn’t need to be a Pixel Bloom address.</span>
+  </div>
+
+  <div class="field">
+    <span class="label">What can they do?</span>
+    <% if (isSelf) { %>
+      <p class="muted">You’re an administrator. You can’t change your own access, so you can’t lock yourself out.</p>
+      <input type="hidden" name="role" value="<%= person.role %>">
+    <% } else { %>
+    <div class="radio-cards">
+      <% h.ROLES.forEach(r => { %>
+      <label class="radio-card"><input type="radio" name="role" value="<%= r.value %>" <%= person.role === r.value ? 'checked' : '' %>><span><b><%= r.label %></b><span><%= r.hint %></span></span></label>
+      <% }) %>
+    </div>
+    <% } %>
+  </div>
+
+  <% if (isNew) { %>
+  <div class="field">
+    <label for="password">Temporary password</label>
+    <input id="password" name="password" type="text" required minlength="8" autocomplete="off" data-gen-password>
+    <span class="hint">At least 8 characters. Share it with them privately; they’ll choose their own password when they first sign in.</span>
+  </div>
+  <% } else if (!isSelf) { %>
+  <div class="field"><label class="check"><input type="checkbox" name="active" value="1" <%= person.active ? 'checked' : '' %>> Login is switched on</label><span class="hint">Untick to stop this person signing in. Their history stays.</span></div>
+  <% } %>
+  <% if (isSelf || isNew) { %><input type="hidden" name="active" value="1"><% } %>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit"><%= isNew ? 'Create login' : 'Save changes' %></button>
+    <a class="btn" href="/users">Cancel</a>
+  </div>
+</form>
+
+<% if (!isNew && !isSelf) { %>
+<form class="form panel panel-pad mt-36" method="post" action="/users/<%= person.id %>/password">
+  <h3>Reset password</h3>
+  <p class="muted small">Use this if <%= person.name %> forgets their password. They’ll be asked to choose a new one when they next sign in.</p>
+  <div class="field">
+    <label for="newpw">New temporary password</label>
+    <input id="newpw" name="password" type="text" required minlength="8" autocomplete="off" data-gen-password>
+  </div>
+  <button class="btn" type="submit">Reset password</button>
+</form>
+<% } %>
+<%- include('../partials/bottom') %>

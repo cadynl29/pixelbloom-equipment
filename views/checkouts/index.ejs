@@ -1,0 +1,64 @@
+<%- include('../partials/top') %>
+<div class="page-head">
+  <div>
+    <h1>Checkouts</h1>
+    <p class="muted">Who took what, when it’s due, and when it came back.</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/export/checkouts.csv"><%- icon('download', 18) %>Download history</a>
+    <% if (can('edit')) { %><a class="btn btn-primary" href="/checkouts/new">Check out equipment</a><% } %>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Filter checkouts">
+  <% const qs = q ? '&q=' + encodeURIComponent(q) : ''; %>
+  <a href="/checkouts?view=open<%= qs %>" class="<%= view === 'open' ? 'active' : '' %>">Still out<span class="n"><%= counts.open %></span></a>
+  <a href="/checkouts?view=overdue<%= qs %>" class="<%= view === 'overdue' ? 'active' : '' %> <%= counts.overdue ? 'late-tab' : '' %>">Overdue<span class="n"><%= counts.overdue %></span></a>
+  <a href="/checkouts?view=returned<%= qs %>" class="<%= view === 'returned' ? 'active' : '' %>">Returned</a>
+  <a href="/checkouts?view=all<%= qs %>" class="<%= view === 'all' ? 'active' : '' %>">All</a>
+</nav>
+
+<form class="searchbar" method="get" action="/checkouts" role="search">
+  <input type="hidden" name="view" value="<%= view %>">
+  <label class="sr-only" for="q">Search checkouts</label>
+  <input id="q" type="search" name="q" value="<%= q %>" placeholder="Person, project, phone or asset tag">
+  <button class="btn" type="submit">Search</button>
+</form>
+
+<% if (!checkouts.length) { %>
+  <div class="board empty">
+    <p><strong><%= q ? 'No checkouts match that search.' : { open: 'Nothing is out right now.', overdue: 'Nothing is overdue.', returned: 'No returned checkouts yet.', all: 'No checkouts yet.' }[view] %></strong></p>
+    <% if (can('edit') && view !== 'overdue') { %><a class="btn btn-primary" href="/checkouts/new">Check out equipment</a><% } %>
+  </div>
+<% } else { %>
+  <div class="board">
+    <% checkouts.forEach(c => { const d = h.dueInfo(c.due_at); const isOpen = c.open_count > 0; %>
+    <article class="outrow <%= isOpen && d.overdue ? 'is-late' : '' %>">
+      <div class="who">
+        <a href="/checkouts/<%= c.id %>"><%= c.borrower_name %></a>
+        <span><%= h.checkoutRef(c.id) %><%= c.purpose ? ', ' + c.purpose : '' %></span>
+      </div>
+      <div class="what tags">
+        <% c.items.forEach(i => { %><span class="tag <%= i.returned && isOpen ? 'tag-muted' : '' %>" title="<%= i.name %><%= i.returned ? ' (returned)' : '' %>"><%= i.tag %></span><% }) %>
+      </div>
+      <div class="when">
+        <% if (isOpen) { %>
+          <div class="due <%= d.overdue ? 'late' : (d.soon ? 'soon' : '') %>"><%= d.text %></div>
+          <span>Out since <%= h.fmtDateTime(c.checked_out_at) %><%= c.open_count < c.item_count ? ', ' + (c.item_count - c.open_count) + ' of ' + c.item_count + ' back' : '' %></span>
+        <% } else { %>
+          <div class="due">Returned <%= h.fmtDate(c.last_returned_at) %></div>
+          <span>Out <%= h.fmtDate(c.checked_out_at) %><%= c.due_at && new Date(c.last_returned_at) > new Date(c.due_at) ? ', came back late' : '' %><%= c.came_back_damaged ? ', some damage' : '' %></span>
+        <% } %>
+      </div>
+      <div class="go">
+        <% if (isOpen && can('edit')) { %><a class="btn btn-sm" href="/checkouts/<%= c.id %>#return">Receive back</a><% } else { %><a class="btn btn-sm" href="/checkouts/<%= c.id %>">View</a><% } %>
+      </div>
+    </article>
+    <% }) %>
+  </div>
+  <div class="pager">
+    <% if (page > 1) { %><a class="btn btn-sm" href="/checkouts?view=<%= view %><%= qs %>&page=<%= page - 1 %>">Newer</a><% } %>
+    <% if (hasMore) { %><a class="btn btn-sm" href="/checkouts?view=<%= view %><%= qs %>&page=<%= page + 1 %>">Older</a><% } %>
+  </div>
+<% } %>
+<%- include('../partials/bottom') %>

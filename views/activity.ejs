@@ -1,0 +1,46 @@
+<%- include('partials/top') %>
+<div class="page-head">
+  <div>
+    <h1>Activity</h1>
+    <p class="muted">Everything done in the system, newest first.</p>
+  </div>
+</div>
+
+<form class="filters" method="get" action="/activity">
+  <div>
+    <label for="person">Person</label>
+    <select id="person" name="person" data-autosubmit>
+      <option value="">Everyone</option>
+      <% people.forEach(p => { %><option value="<%= p.id %>" <%= person === p.id ? 'selected' : '' %>><%= p.name %></option><% }) %>
+    </select>
+  </div>
+  <div>
+    <label class="check" for="logins"><input id="logins" type="checkbox" name="logins" value="1" <%= showLogins ? 'checked' : '' %> data-autosubmit> Include sign-ins</label>
+  </div>
+  <noscript><div><button class="btn" type="submit">Filter</button></div></noscript>
+</form>
+
+<% if (!days.length) { %>
+  <div class="board empty"><p><strong>No activity yet.</strong></p></div>
+<% } %>
+<% days.forEach(day => { %>
+<div class="day">
+  <h2><%= day.heading %></h2>
+  <ul class="list">
+    <% day.entries.forEach(a => { %>
+    <li class="act">
+      <time datetime="<%= new Date(a.created_at).toISOString() %>"><%= h.fmtTime(a.created_at) %></time>
+      <span class="who"><%= a.user_name || 'Someone' %></span>
+      <span class="what"><% if (a.checkout_id) { %><a href="/checkouts/<%= a.checkout_id %>"><%= a.summary %></a><% } else if (a.equipment_id) { %><a href="/equipment/<%= a.equipment_id %>"><%= a.summary %></a><% } else { %><%= a.summary %><% } %></span>
+    </li>
+    <% }) %>
+  </ul>
+</div>
+<% }) %>
+
+<div class="pager">
+  <% const base = '/activity?' + (person ? 'person=' + person + '&' : '') + (showLogins ? 'logins=1&' : ''); %>
+  <% if (page > 1) { %><a class="btn btn-sm" href="<%= base %>page=<%= page - 1 %>">Newer</a><% } %>
+  <% if (hasMore) { %><a class="btn btn-sm" href="<%= base %>page=<%= page + 1 %>">Older</a><% } %>
+</div>
+<%- include('partials/bottom') %>

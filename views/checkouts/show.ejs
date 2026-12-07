@@ -1,0 +1,111 @@
+<%- include('../partials/top') %>
+<% const isOpen = open.length > 0; %>
+<div class="crumbs"><a href="/checkouts">Checkouts</a> / <%= h.checkoutRef(checkout.id) %></div>
+
+<div class="page-head">
+  <div>
+    <div class="co-head">
+      <h1><%= checkout.borrower_name %></h1>
+      <% if (!isOpen) { %><span class="chip chip-closed">All returned</span>
+      <% } else if (due.overdue) { %><span class="chip chip-overdue">Overdue</span>
+      <% } else { %><span class="chip chip-out">Out</span><% } %>
+    </div>
+    <p class="muted"><span class="ref"><%= h.checkoutRef(checkout.id) %></span>&ensp;<%= h.borrowerTypeLabel(checkout.borrower_type) %><%= checkout.purpose ? ', for ' + checkout.purpose : '' %></p>
+  </div>
+  <% if (isOpen && can('edit')) { %><div class="actions"><a class="btn btn-primary" href="#return">Receive items back</a></div><% } %>
+</div>
+
+<div class="split">
+  <dl class="facts">
+    <% if (checkout.borrower_phone) { %><dt>Phone</dt><dd><a href="tel:<%= checkout.borrower_phone.replace(/[^\d+]/g, '') %>"><%= checkout.borrower_phone %></a></dd><% } %>
+    <dt>Taken</dt><dd><%= h.fmtDate(checkout.checked_out_at) %> at <%= h.fmtTime(checkout.checked_out_at) %><%= checkout.created_by_name ? ', handed out by ' + checkout.created_by_name : '' %></dd>
+    <dt>Due back</dt>
+    <dd>
+      <% if (checkout.due_at) { %><%= h.fmtDate(checkout.due_at) %> at <%= h.fmtTime(checkout.due_at) %><% } else { %>No date set<% } %>
+      <% if (isOpen && due.overdue) { %><br><span class="txt-late"><%= due.text %></span><% } %>
+    </dd>
+    <% if (checkout.closed_at) { %><dt>All back</dt><dd><%= h.fmtDate(checkout.closed_at) %> at <%= h.fmtTime(checkout.closed_at) %></dd><% } %>
+    <% if (checkout.notes) { %><dt>Notes</dt><dd class="notes"><%= checkout.notes %></dd><% } %>
+  </dl>
+  <% if (isOpen && can('edit')) { %>
+  <form class="panel panel-pad" method="post" action="/checkouts/<%= checkout.id %>/due">
+    <h3>Change the return date</h3>
+    <div class="field">
+      <label class="sr-only" for="due_at">New return date</label>
+      <input id="due_at" name="due_at" type="datetime-local" value="<%= h.toLocalInput(checkout.due_at) %>">
+    </div>
+    <button class="btn btn-sm" type="submit">Save return date</button>
+  </form>
+  <% } %>
+</div>
+
+<section aria-labelledby="items-h" class="mt-36">
+  <h2 id="items-h">Equipment</h2>
+  <div class="table-wrap">
+    <table class="table table-stack">
+      <thead><tr><th>Tag</th><th>Item</th><th>Went out</th><th>Came back</th><th>Details</th></tr></thead>
+      <tbody>
+      <% items.forEach(i => { %>
+        <tr>
+          <td><a class="tag" href="/equipment/<%= i.equipment_id %>"><%= i.asset_tag %></a></td>
+          <td><a href="/equipment/<%= i.equipment_id %>"><%= i.name %></a></td>
+          <td data-label="Went out"><%- include('../partials/cond', { c: i.condition_out }) %></td>
+          <td data-label="Came back"><% if (i.returned_at) { %><%- include('../partials/cond', { c: i.condition_in }) %><% } else { %><span class="<%= due.overdue ? 'txt-late' : 'muted' %>">Still out</span><% } %></td>
+          <td class="small">
+            <% if (i.returned_at) { %>
+              <%= h.fmtDateTime(i.returned_at) %><%= i.returned_by_name ? ', brought by ' + i.returned_by_name : '' %><%= i.received_by_name ? ', received by ' + i.received_by_name : '' %>
+              <% if (checkout.due_at && new Date(i.returned_at) > new Date(checkout.due_at)) { %><br><span class="txt-late">Returned late</span><% } %>
+              <% if (i.return_notes) { %><br><%= i.return_notes %><% } %>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<% if (isOpen && can('edit')) { %>
+<section id="return" aria-labelledby="return-h">
+  <h2 id="return-h">Receive items back</h2>
+  <p class="muted">Untick anything that hasn’t come back yet. Look over each item and set its condition. Anything marked damaged or not working moves to repair automatically.</p>
+  <form method="post" action="/checkouts/<%= checkout.id %>/return" enctype="multipart/form-data" data-busy-form>
+    <div class="panel">
+      <div class="ret-row ret-head" aria-hidden="true"><span></span><span>Item</span><span>Condition now</span><span>Note</span><span>Photo</span></div>
+      <% open.forEach(i => { %>
+      <div class="ret-row" data-ret-row>
+        <input type="checkbox" name="return_items" value="<%= i.id %>" checked aria-label="<%= i.asset_tag %> has come back">
+        <span><span class="tag"><%= i.asset_tag %></span> <%= i.name %><br><span class="small muted">Went out <%= h.conditionLabel(i.condition_out).toLowerCase() %></span></span>
+        <select name="cond_in_<%= i.id %>" aria-label="Condition of <%= i.asset_tag %> now">
+          <% h.CONDITIONS.forEach(c => { %><option value="<%= c.value %>" <%= i.condition_out === c.value ? 'selected' : '' %>><%= c.label %></option><% }) %>
+        </select>
+        <input type="text" name="note_<%= i.id %>" maxlength="1000" placeholder="Anything wrong with it?" aria-label="Note about <%= i.asset_tag %>">
+        <span><input type="file" name="photo_<%= i.id %>" accept="image/*" data-photos aria-label="Photo of <%= i.asset_tag %>"><span class="photo-preview"></span></span>
+      </div>
+      <% }) %>
+    </div>
+    <div class="grid-2 mt-20">
+      <div class="field">
+        <label for="returned_by_name">Brought back by</label>
+        <input id="returned_by_name" name="returned_by_name" type="text" maxlength="120" value="<%= checkout.borrower_name %>">
+      </div>
+    </div>
+    <button class="btn btn-primary" type="submit">Receive ticked items</button>
+  </form>
+</section>
+<% } %>
+
+<% if (photos.length) { %>
+<section aria-labelledby="photos-h">
+  <h2 id="photos-h">Photos</h2>
+  <div class="gallery">
+    <% photos.forEach(p => { %>
+    <figure>
+      <a class="ph" href="/photos/<%= p.id %>" target="_blank" rel="noopener"><img src="/photos/<%= p.id %>/thumb" alt="<%= p.caption || 'Photo' %>" loading="lazy"></a>
+      <figcaption><b><%= p.context === 'return' ? 'On return' : 'At hand-over' %></b><%= p.asset_tag ? ', ' + p.asset_tag : '' %><br><%= h.fmtDateTime(p.created_at) %><% if (p.caption && !['At hand-over', 'On return'].includes(p.caption)) { %><br><%= p.caption %><% } %></figcaption>
+    </figure>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,1 @@
+<% const levels = { new: 4, good: 3, fair: 2, damaged: 1, broken: 0 }; const lv = levels[c] ?? 0; %><span class="cond cond-<%= c %>"><span class="meter" aria-hidden="true"><% for (let i = 1; i <= 4; i++) { %><i class="<%= i <= lv ? 'on' : '' %>"></i><% } %></span><span class="cond-label"><%= h.conditionLabel(c) %></span></span>

@@ -1,0 +1,83 @@
+<%- include('../partials/top') %>
+<div class="page-head">
+  <div>
+    <h1>Equipment</h1>
+    <p class="muted"><%= h.plural(total, 'item') %> in service<% if (filtered) { %>. Showing <%= items.length %> that match.<% } else { %>.<% } %></p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/export/equipment.csv"><%- icon('download', 18) %>Download list</a>
+    <% if (can('edit')) { %><a class="btn btn-primary" href="/equipment/new">Add equipment</a><% } %>
+  </div>
+</div>
+
+<form class="filters" method="get" action="/equipment" role="search">
+  <div class="f-q">
+    <label for="q">Search</label>
+    <input id="q" type="search" name="q" value="<%= filters.q %>" placeholder="Name, tag, serial number or who has it">
+  </div>
+  <div>
+    <label for="category">Category</label>
+    <select id="category" name="category" data-autosubmit>
+      <option value="">All categories</option>
+      <% categories.forEach(c => { %><option <%= filters.category === c ? 'selected' : '' %>><%= c %></option><% }) %>
+    </select>
+  </div>
+  <div>
+    <label for="status">Status</label>
+    <select id="status" name="status" data-autosubmit>
+      <option value="">In service</option>
+      <option value="available" <%= filters.status === 'available' ? 'selected' : '' %>>Available</option>
+      <option value="out" <%= filters.status === 'out' ? 'selected' : '' %>>Checked out</option>
+      <option value="overdue" <%= filters.status === 'overdue' ? 'selected' : '' %>>Overdue</option>
+      <option value="repair" <%= filters.status === 'repair' ? 'selected' : '' %>>In repair</option>
+      <option value="retired" <%= filters.status === 'retired' ? 'selected' : '' %>>Retired</option>
+      <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>Everything</option>
+    </select>
+  </div>
+  <div>
+    <label for="condition">Condition</label>
+    <select id="condition" name="condition" data-autosubmit>
+      <option value="">Any condition</option>
+      <% h.CONDITIONS.forEach(c => { %><option value="<%= c.value %>" <%= filters.condition === c.value ? 'selected' : '' %>><%= c.label %></option><% }) %>
+    </select>
+  </div>
+  <div><button class="btn" type="submit">Search</button></div>
+</form>
+
+<% if (!items.length) { %>
+  <div class="board empty">
+    <% if (filtered) { %>
+      <p><strong>Nothing matches those filters.</strong></p>
+      <a class="btn" href="/equipment">Clear filters</a>
+    <% } else { %>
+      <p><strong>No equipment yet.</strong> Add each camera, lens, light and accessory once. Each gets a tag like PB-0001 to write or stick on it.</p>
+      <% if (can('edit')) { %><a class="btn btn-primary" href="/equipment/new">Add your first item</a><% } %>
+    <% } %>
+  </div>
+<% } else { %>
+  <div class="gear">
+    <div class="gear-row gear-head" aria-hidden="true">
+      <span></span><span>Tag</span><span>Item</span><span>Category</span><span>Condition</span><span>Where it is</span>
+    </div>
+    <% items.forEach(e => { const d = e.due_at ? h.dueInfo(e.due_at) : null; %>
+    <a class="gear-row" href="/equipment/<%= e.id %>">
+      <span class="c-thumb"><%- include('../partials/thumb', { photoId: e.photo_id }) %></span>
+      <span class="c-tag"><span class="tag"><%= e.asset_tag %></span></span>
+      <span class="gear-name">
+        <strong><span class="tag tag-m"><%= e.asset_tag %></span><%= e.name %></strong>
+        <span><%= [e.brand, e.model].filter(Boolean).join(' ') || e.category %><%= e.location ? ', ' + e.location : '' %></span>
+      </span>
+      <span class="c-cat small muted"><%= e.category %></span>
+      <span class="c-cond"><%- include('../partials/cond', { c: e.condition }) %></span>
+      <span class="c-state">
+        <% if (e.status === 'out') { %>
+          <span class="holder"><b><%= e.borrower_name %></b><span class="<%= d && d.overdue ? 'late' : 'muted' %>"><%= d ? d.text : 'No return date' %></span></span>
+        <% } else { %>
+          <span class="chip chip-<%= e.status %>"><%= h.statusLabel(e.status) %></span>
+        <% } %>
+      </span>
+    </a>
+    <% }) %>
+  </div>
+<% } %>
+<%- include('../partials/bottom') %>

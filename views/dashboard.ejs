@@ -1,0 +1,101 @@
+<%- include('partials/top') %>
+<div class="page-head">
+  <div>
+    <h1>Equipment room</h1>
+    <p class="muted"><%= h.fmtDate(new Date()) %>. <%= h.plural(inService, 'item') %> in service.</p>
+  </div>
+  <% if (can('edit')) { %>
+  <div class="actions">
+    <a class="btn" href="/equipment/new">Add equipment</a>
+    <a class="btn btn-primary" href="/checkouts/new">Check out equipment</a>
+  </div>
+  <% } %>
+</div>
+
+<section class="stock" aria-label="Where the equipment is">
+  <% if (inService > 0) { %>
+  <div class="stockbar" role="img" aria-label="<%= byStatus.available %> available, <%= byStatus.out %> checked out, <%= byStatus.repair %> in repair">
+    <% if (byStatus.available) { %><span class="seg-available" style="flex: <%= byStatus.available %>"></span><% } %>
+    <% if (byStatus.out) { %><span class="seg-out" style="flex: <%= byStatus.out %>"></span><% } %>
+    <% if (byStatus.repair) { %><span class="seg-repair" style="flex: <%= byStatus.repair %>"></span><% } %>
+  </div>
+  <% } %>
+  <ul class="stock-legend">
+    <li><span class="dot seg-available"></span><a href="/equipment?status=available" class="nowrap"><strong><%= byStatus.available %></strong> available</a></li>
+    <li><span class="dot seg-out"></span><a href="/equipment?status=out" class="nowrap"><strong><%= byStatus.out %></strong> checked out</a></li>
+    <li><span class="dot seg-repair"></span><a href="/equipment?status=repair" class="nowrap"><strong><%= byStatus.repair %></strong> in repair</a></li>
+    <% if (overdueCount) { %><li class="late"><a href="/checkouts?view=overdue" class="nowrap"><strong><%= overdueCount %></strong> overdue</a></li><% } %>
+  </ul>
+</section>
+
+<section aria-labelledby="out-now">
+  <div class="section-head">
+    <h2 id="out-now">Out right now</h2>
+    <a class="small" href="/checkouts">All checkouts</a>
+  </div>
+  <% if (!outNow.length) { %>
+    <div class="board empty">
+      <p><strong>Everything is in the store.</strong> When someone takes equipment, it shows here with the date it’s due back.</p>
+      <% if (can('edit')) { %><a class="btn btn-primary" href="/checkouts/new">Check out equipment</a><% } %>
+    </div>
+  <% } else { %>
+    <div class="board">
+      <% outNow.forEach(c => { const d = h.dueInfo(c.due_at); %>
+      <article class="outrow <%= d.overdue ? 'is-late' : '' %>">
+        <div class="who">
+          <a href="/checkouts/<%= c.id %>"><%= c.borrower_name %></a>
+          <span><%= c.purpose || h.checkoutRef(c.id) %><%= c.borrower_phone ? ', ' + c.borrower_phone : '' %></span>
+        </div>
+        <div class="what tags">
+          <% c.items.forEach(i => { %><a class="tag" href="/equipment/<%= i.id %>" title="<%= i.name %>"><%= i.tag %></a><% }) %>
+        </div>
+        <div class="when">
+          <div class="due <%= d.overdue ? 'late' : (d.soon ? 'soon' : '') %>"><%= d.text %></div>
+          <span>Out since <%= h.fmtDateTime(c.checked_out_at) %></span>
+        </div>
+        <div class="go">
+          <% if (can('edit')) { %><a class="btn btn-sm" href="/checkouts/<%= c.id %>#return">Receive back</a><% } else { %><a class="btn btn-sm" href="/checkouts/<%= c.id %>">View</a><% } %>
+        </div>
+      </article>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+
+<div class="cols">
+  <section aria-labelledby="attention">
+    <div class="section-head"><h2 id="attention">Needs attention</h2></div>
+    <% if (!attention.length) { %>
+      <p class="muted">Nothing is damaged or in repair.</p>
+    <% } else { %>
+      <ul class="list">
+        <% attention.forEach(e => { %>
+        <li class="list-row">
+          <span><a class="tag" href="/equipment/<%= e.id %>"><%= e.asset_tag %></a> <a href="/equipment/<%= e.id %>"><%= e.name %></a></span>
+          <span class="nowrap"><% if (e.status === 'repair') { %><span class="chip chip-repair">In repair</span><% } else { %><%- include('partials/cond', { c: e.condition }) %><% } %></span>
+        </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+
+  <section aria-labelledby="latest">
+    <div class="section-head">
+      <h2 id="latest">Latest activity</h2>
+      <a class="small" href="/activity">All activity</a>
+    </div>
+    <% if (!activity.length) { %>
+      <p class="muted">Nothing has happened yet. Start by adding your equipment.</p>
+    <% } else { %>
+      <ul class="list feed">
+        <% activity.forEach(a => { %>
+        <li>
+          <time datetime="<%= new Date(a.created_at).toISOString() %>" title="<%= h.fmtDate(a.created_at) %> <%= h.fmtTime(a.created_at) %>"><%= h.ago(a.created_at) %></time>
+          <span><span class="who"><%= a.user_name || 'Someone' %></span>: <% if (a.checkout_id) { %><a href="/checkouts/<%= a.checkout_id %>"><%= a.summary %></a><% } else if (a.equipment_id) { %><a href="/equipment/<%= a.equipment_id %>"><%= a.summary %></a><% } else { %><%= a.summary %><% } %></span>
+        </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+</div>
+<%- include('partials/bottom') %>

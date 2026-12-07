@@ -1,0 +1,33 @@
+<%- include('../partials/top') %>
+<div class="page-head">
+  <div>
+    <h1>People and logins</h1>
+    <p class="muted">Everyone who can sign in, and what each login can do.</p>
+  </div>
+  <div class="actions"><a class="btn btn-primary" href="/users/new">Add a person</a></div>
+</div>
+
+<div class="table-wrap">
+  <table class="table table-stack">
+    <thead><tr><th>Name</th><th>Email</th><th>Access</th><th>Last signed in</th><th></th></tr></thead>
+    <tbody>
+    <% people.forEach(p => { %>
+      <tr class="<%= p.active ? '' : 'muted' %>">
+        <td><strong><%= p.name %></strong><%= p.title ? ', ' + p.title : '' %><% if (!p.active) { %> <span class="chip chip-retired">Switched off</span><% } %></td>
+        <td data-label="Email"><%= p.email %></td>
+        <td data-label="Access"><span class="role role-<%= p.role %>"><%= h.roleLabel(p.role) %></span></td>
+        <td data-label="Last signed in"><%= p.last_login_at ? h.fmtDateTime(p.last_login_at) : (p.must_change_password ? 'Not yet' : 'Never') %></td>
+        <td><a class="btn btn-sm" href="/users/<%= p.id %>/edit">Edit</a></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+</div>
+
+<section class="mt-36" aria-labelledby="roles-h">
+  <h2 id="roles-h">What each kind of login can do</h2>
+  <ul class="list">
+    <% h.ROLES.forEach(r => { %><li><span class="role role-<%= r.value %>"><%= r.label %></span>&ensp;<%= r.hint %>.</li><% }) %>
+  </ul>
+</section>
+<%- include('../partials/bottom') %>

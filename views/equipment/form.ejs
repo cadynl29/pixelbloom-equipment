@@ -1,0 +1,87 @@
+<%- include('../partials/top') %>
+<div class="crumbs"><a href="/equipment">Equipment</a><% if (!isNew) { %> / <a href="/equipment/<%= item.id %>"><%= item.asset_tag %></a><% } %></div>
+<div class="page-head"><h1><%= isNew ? 'Add equipment' : 'Edit details' %></h1></div>
+
+<form class="form" method="post" action="<%= isNew ? '/equipment' : '/equipment/' + item.id %>" <%- isNew ? 'enctype="multipart/form-data"' : '' %> data-busy-form>
+  <% if (error) { %><div class="form-error" role="alert"><%= error %></div><% } %>
+
+  <fieldset>
+    <legend>What is it</legend>
+    <div class="field">
+      <label for="name">Name</label>
+      <input id="name" name="name" type="text" required maxlength="120" value="<%= item.name || '' %>" placeholder="Sony FX3 camera body">
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="category">Category</label>
+        <input id="category" name="category" type="text" list="category-list" maxlength="60" value="<%= item.category || '' %>" placeholder="Camera">
+        <datalist id="category-list"><% categories.forEach(c => { %><option value="<%= c %>"><% }) %></datalist>
+      </div>
+      <div class="field">
+        <label for="asset_tag">Asset tag <span class="opt">(optional)</span></label>
+        <input id="asset_tag" name="asset_tag" type="text" maxlength="40" value="<%= item.asset_tag || '' %>" placeholder="<%= isNew ? 'Leave blank for the next PB number' : '' %>">
+        <span class="hint">Use your own tag if the item already has a sticker.</span>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="field">
+        <label for="brand">Brand <span class="opt">(optional)</span></label>
+        <input id="brand" name="brand" type="text" maxlength="80" value="<%= item.brand || '' %>" placeholder="Sony">
+      </div>
+      <div class="field">
+        <label for="model">Model <span class="opt">(optional)</span></label>
+        <input id="model" name="model" type="text" maxlength="80" value="<%= item.model || '' %>" placeholder="ILME-FX3">
+      </div>
+      <div class="field">
+        <label for="serial_number">Serial number <span class="opt">(optional)</span></label>
+        <input id="serial_number" name="serial_number" type="text" maxlength="80" value="<%= item.serial_number || '' %>">
+      </div>
+    </div>
+  </fieldset>
+
+  <% if (isNew) { %>
+  <fieldset>
+    <legend>State and photos</legend>
+    <div class="field">
+      <label for="condition">Condition today</label>
+      <select id="condition" name="condition">
+        <% h.CONDITIONS.forEach(c => { %><option value="<%= c.value %>" <%= item.condition === c.value ? 'selected' : '' %>><%= c.label %>: <%= c.hint.toLowerCase() %></option><% }) %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="photos">Photos <span class="opt">(optional)</span></label>
+      <input id="photos" name="photos" type="file" accept="image/*" multiple data-photos>
+      <span class="hint">Take a clear photo of the whole item, plus any scratches or marks it already has. The first photo becomes the main one.</span>
+      <div class="photo-preview"></div>
+    </div>
+  </fieldset>
+  <% } %>
+
+  <fieldset>
+    <legend>Where and when</legend>
+    <div class="field">
+      <label for="location">Where it’s kept <span class="opt">(optional)</span></label>
+      <input id="location" name="location" type="text" maxlength="120" value="<%= item.location || '' %>" placeholder="Store room, shelf B">
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="purchase_date">Purchase date <span class="opt">(optional)</span></label>
+        <input id="purchase_date" name="purchase_date" type="date" value="<%= item.purchase_date || '' %>">
+      </div>
+      <div class="field">
+        <label for="purchase_price">Purchase price in cedis <span class="opt">(optional)</span></label>
+        <input id="purchase_price" name="purchase_price" type="text" inputmode="decimal" value="<%= item.purchase_price || '' %>" placeholder="25000">
+      </div>
+    </div>
+    <div class="field">
+      <label for="notes">Notes <span class="opt">(optional)</span></label>
+      <textarea id="notes" name="notes" maxlength="2000" placeholder="What comes with it, for example 2 batteries, charger, strap"><%= item.notes || '' %></textarea>
+    </div>
+  </fieldset>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit"><%= isNew ? 'Add equipment' : 'Save details' %></button>
+    <a class="btn" href="<%= isNew ? '/equipment' : '/equipment/' + item.id %>">Cancel</a>
+  </div>
+</form>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | Pixel Bloom Equipment</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1B2230">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css?v=<%= locals.assetVersion %>">
+</head>
+<body>
+<main class="login-page">
+  <div>
+    <div class="login-card">
+      <div class="brand"><%- mark(30) %><span class="brand-name">Pixel Bloom</span><span class="brand-sub">Equipment</span></div>
+      <h1>Sign in</h1>
+      <p class="muted">Use the email and password you were given.</p>
+      <% if (error) { %><div class="form-error" role="alert"><%= error %></div><% } %>
+      <form method="post" action="/login">
+        <input type="hidden" name="next" value="<%= next %>">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="username" required value="<%= email %>" <%= email ? '' : 'autofocus' %>>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required <%= email ? 'autofocus' : '' %>>
+        </div>
+        <button class="btn btn-primary" type="submit">Sign in</button>
+      </form>
+    </div>
+    <p class="login-foot">Forgot your password? Ask an administrator to reset it.</p>
+  </div>
+</main>
+</body>
+</html>
